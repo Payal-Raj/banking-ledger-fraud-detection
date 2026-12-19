@@ -58,3 +58,36 @@ BEGIN
     RETURN v_txn_id;
 END;
 $$;
+
+
+-- Deposit: 
+CREATE OR REPLACE FUNCTION bank.deposit(p_account INT, p_amount NUMERIC)
+RETURNS BIGINT
+LANGUAGE plpgsql
+SET search_path = bank, pg_temp
+AS $$
+DECLARE
+    v_cash INT;
+BEGIN
+    SELECT account_id INTO v_cash
+      FROM accounts WHERE account_type = 'internal' LIMIT 1;
+
+    RETURN transfer_money(v_cash, p_account, p_amount, 'deposit', 'Cash deposit');
+END;
+$$;
+
+-- Withdraw: 
+CREATE OR REPLACE FUNCTION bank.withdraw(p_account INT, p_amount NUMERIC)
+RETURNS BIGINT
+LANGUAGE plpgsql
+SET search_path = bank, pg_temp
+AS $$
+DECLARE
+    v_cash INT;
+BEGIN
+    SELECT account_id INTO v_cash
+      FROM accounts WHERE account_type = 'internal' LIMIT 1;
+
+    RETURN transfer_money(p_account, v_cash, p_amount, 'withdraw', 'Cash withdrawal');
+END;
+$$;
