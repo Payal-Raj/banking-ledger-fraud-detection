@@ -109,3 +109,32 @@ FOR EACH ROW EXECUTE FUNCTION bank.block_ledger_changes();
 CREATE TRIGGER trg_txn_immutable
 BEFORE UPDATE OR DELETE ON bank.transactions
 FOR EACH ROW EXECUTE FUNCTION bank.block_ledger_changes();
+
+
+CREATE OR REPLACE FUNCTION bank.check_txn_balanced()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SET search_path = bank, pg_temp
+AS $$
+DECLARE
+    v_debit  NUMERIC;
+    v_credit NUMERIC;
+BEGIN
+    SELECT COALESCE(SUM(amount) FILTER (WHERE direction = 'debit'),  0),
+           COALESCE(SUM(amount) FILTER (WHERE direction = 'credit'), 0)
+      INTO v_debit, v_credit
+      FROM ledger_entries
+     WHERE txn_id = NEW.txn_id;
+
+    IF v_debit <> v_credit THEN
+        RAISE EXCEPTION 'Transaction % unbalanced: debit % <> credit %',
+                        NEW.txn_id, v_debit, v_credit;
+    END IF;
+    RETURN NULL;
+END;
+$$;
+
+CREATE CONSTRAINT TRIGGER trg_txn_balanced
+AFTER INSERT ON bank.ledger_entries
+DEFERRABLE INITIALLY DEFERRED
+FOR EACH ROW EXECUTE FUNCTION bank.check_txn_balanced();
