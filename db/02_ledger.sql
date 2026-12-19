@@ -1,0 +1,60 @@
+CREATE OR REPLACE FUNCTION bank.transfer_money(
+    p_from   INT,
+    p_to     INT,
+    p_amount NUMERIC,
+    p_type   TEXT DEFAULT 'transfer',  --if deposite then deposite 
+    p_desc   TEXT DEFAULT NULL
+) RETURNS BIGINT
+LANGUAGE plpgsql
+SET search_path = bank, pg_temp
+AS $$
+DECLARE
+    v_txn_id   BIGINT;
+    v_from_bal NUMERIC;
+    v_to_bal   NUMERIC;
+    v_from_st  TEXT;
+    v_to_st    TEXT;
+BEGIN
+    -- 1. Validate
+    IF p_amount IS NULL OR p_amount <= 0 THEN
+        RAISE EXCEPTION 'Amount must be positive';
+    END IF;
+    IF p_from = p_to THEN
+        RAISE EXCEPTION 'Cannot transfer to the same account';
+    END IF;
+
+    -- 2. Lock both accounts, always smaller id first (prevents deadlock)
+    PERFORM 1 FROM accounts
+     WHERE account_id IN (p_from, p_to)
+     ORDER BY account_id
+     FOR UPDATE;
+
+    SELECT balance, status INTO v_from_bal, v_from_st
+      FROM accounts WHERE account_id = p_from;
+    SELECT balance, status INTO v_to_bal, v_to_st
+      FROM accounts WHERE account_id = p_to;
+
+    IF v_from_st IS NULL OR v_to_st IS NULL THEN
+        RAISE EXCEPTION 'Account not found';
+    END IF;
+    IF v_from_st <> 'active' OR v_to_st <> 'active' THEN
+        RAISE EXCEPTION 'Both accounts must be active';
+    END IF;
+
+    -- 3. Update balances (CHECK constraint rejects overdraft)
+    UPDATE accounts SET balance = balance - p_amount WHERE account_id = p_from;
+    UPDATE accounts SET balance = balance + p_amount WHERE account_id = p_to;
+
+    -- 4. Transaction record
+    INSERT INTO transactions (txn_type, amount, from_account_id, to_account_id, description)
+    VALUES (p_type, p_amount, p_from, p_to, p_desc)
+    RETURNING txn_id INTO v_txn_id;
+
+    -- 5. Two ledger entries (debit + credit)
+    INSERT INTO ledger_entries (txn_id, account_id, direction, amount, balance_after)
+    VALUES (v_txn_id, p_from, 'debit',  p_amount, v_from_bal - p_amount),
+           (v_txn_id, p_to,   'credit', p_amount, v_to_bal   + p_amount);
+
+    RETURN v_txn_id;
+END;
+$$;
