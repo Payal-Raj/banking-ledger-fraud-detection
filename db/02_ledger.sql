@@ -91,3 +91,21 @@ BEGIN
     RETURN transfer_money(p_account, v_cash, p_amount, 'withdraw', 'Cash withdrawal');
 END;
 $$;
+
+-- Ledger append-only
+CREATE OR REPLACE FUNCTION bank.block_ledger_changes()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    RAISE EXCEPTION 'Ledger is append-only: % is not allowed', TG_OP;
+END;
+$$;
+
+CREATE TRIGGER trg_ledger_immutable
+BEFORE UPDATE OR DELETE ON bank.ledger_entries
+FOR EACH ROW EXECUTE FUNCTION bank.block_ledger_changes();
+
+CREATE TRIGGER trg_txn_immutable
+BEFORE UPDATE OR DELETE ON bank.transactions
+FOR EACH ROW EXECUTE FUNCTION bank.block_ledger_changes();
