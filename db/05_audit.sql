@@ -6,11 +6,11 @@ SET search_path = bank, pg_temp
 AS $$
 BEGIN
     IF TG_OP = 'DELETE' THEN
-        INSERT INTO audit_log (table_name, operation, row_data)
-        VALUES (TG_TABLE_NAME, TG_OP, to_jsonb(OLD));
+        INSERT INTO audit_log (table_name, operation, row_data, changed_by)
+        VALUES (TG_TABLE_NAME, TG_OP, to_jsonb(OLD), session_user);
     ELSE
-        INSERT INTO audit_log (table_name, operation, row_data)
-        VALUES (TG_TABLE_NAME, TG_OP, to_jsonb(NEW));
+        INSERT INTO audit_log (table_name, operation, row_data, changed_by)
+        VALUES (TG_TABLE_NAME, TG_OP, to_jsonb(NEW), session_user);
     END IF;
     RETURN NULL;
 END;

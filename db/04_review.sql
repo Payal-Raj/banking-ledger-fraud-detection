@@ -27,7 +27,7 @@ BEGIN
 
     UPDATE alerts
        SET status      = p_decision,
-           reviewed_by = current_user,
+           reviewed_by = session_user,
            reviewed_at = now()
      WHERE alert_id = p_alert_id;
 
