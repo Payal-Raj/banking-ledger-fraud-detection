@@ -1,0 +1,153 @@
+require('dotenv').config();
+const express = require('express');
+const cors = require('cors');
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
+const { Pool } = require('pg');
+
+const base = {
+  host: process.env.DB_HOST,
+  port: process.env.DB_PORT,
+  database: process.env.DB_NAME,
+};
+
+// One connection pool per database role
+const pools = {
+  auth:     new Pool({ ...base, user: process.env.AUTH_USER, password: process.env.AUTH_PASSWORD }),
+  customer: new Pool({ ...base, user: 'cust1',    password: 'cust123' }),
+  teller:   new Pool({ ...base, user: 'teller1',  password: 'teller123' }),
+  analyst:  new Pool({ ...base, user: 'analyst1', password: 'analyst123' }),
+};
+
+const app = express();
+app.use(cors());
+app.use(express.json());
+
+// Verify the JWT on protected routes
+function requireAuth(req, res, next) {
+  const header = req.headers.authorization || '';
+  const token = header.startsWith('Bearer ') ? header.slice(7) : null;
+  if (!token) return res.status(401).json({ error: 'Login required' });
+  try {
+    req.user = jwt.verify(token, process.env.JWT_SECRET);
+    next();
+  } catch {
+    res.status(401).json({ error: 'Invalid or expired token' });
+  }
+}
+
+// Login: check the password hash, then issue a token that carries the role
+app.post('/login', async (req, res) => {
+  const { username, password } = req.body;
+  try {
+    const result = await pools.auth.query(
+      'SELECT user_id, username, password_hash, role, customer_id FROM bank.app_users WHERE username = $1',
+      [username]
+    );
+    const user = result.rows[0];
+    if (!user || !(await bcrypt.compare(password, user.password_hash))) {
+      return res.status(401).json({ error: 'Wrong username or password' });
+    }
+    const token = jwt.sign(
+      { id: user.user_id, username: user.username, role: user.role, customerId: user.customer_id },
+      process.env.JWT_SECRET,
+      { expiresIn: '2h' }
+    );
+    res.json({ token, role: user.role, username: user.username });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// Return the logged-in user (useful for testing)
+app.get('/me', requireAuth, (req, res) => res.json(req.user));
+
+// Helper: allow only certain roles
+function requireRole(...roles) {
+  return (req, res, next) => {
+    if (!roles.includes(req.user.role)) {
+      return res.status(403).json({ error: 'Not allowed for your role' });
+    }
+    next();
+  };
+}
+
+// Customer: list own accounts
+app.get('/accounts', requireAuth, async (req, res) => {
+  try {
+    const pool = pools[req.user.role];
+    const result = await pool.query(
+      `SELECT account_id, account_number, account_type, balance, status
+         FROM bank.accounts WHERE customer_id = $1 ORDER BY account_id`,
+      [req.user.customerId]
+    );
+    res.json(result.rows);
+  } catch (e) {
+    res.status(400).json({ error: e.message });
+  }
+});
+
+// Customer: transfer money (the database enforces every rule)
+app.post('/transfer', requireAuth, requireRole('customer'), async (req, res) => {
+  const { fromAccount, toAccount, amount } = req.body;
+  try {
+    const result = await pools.customer.query(
+      'SELECT bank.transfer_money($1, $2, $3) AS txn_id',
+      [fromAccount, toAccount, amount]
+    );
+    res.json({ txnId: result.rows[0].txn_id });
+  } catch (e) {
+    res.status(400).json({ error: e.message });
+  }
+});
+
+// Teller: deposit
+app.post('/deposit', requireAuth, requireRole('teller'), async (req, res) => {
+  const { account, amount } = req.body;
+  try {
+    const result = await pools.teller.query(
+      'SELECT bank.deposit($1, $2) AS txn_id', [account, amount]
+    );
+    res.json({ txnId: result.rows[0].txn_id });
+  } catch (e) {
+    res.status(400).json({ error: e.message });
+  }
+});
+
+// Teller: withdraw
+app.post('/withdraw', requireAuth, requireRole('teller'), async (req, res) => {
+  const { account, amount } = req.body;
+  try {
+    const result = await pools.teller.query(
+      'SELECT bank.withdraw($1, $2) AS txn_id', [account, amount]
+    );
+    res.json({ txnId: result.rows[0].txn_id });
+  } catch (e) {
+    res.status(400).json({ error: e.message });
+  }
+});
+
+// Analyst: list alerts
+app.get('/alerts', requireAuth, requireRole('analyst'), async (req, res) => {
+  try {
+    const result = await pools.analyst.query(
+      `SELECT alert_id, txn_id, account_id, risk_score, triggered_rules, status, reviewed_by, created_at
+         FROM bank.alerts ORDER BY (status = 'pending') DESC, created_at DESC LIMIT 100`
+    );
+    res.json(result.rows);
+  } catch (e) {
+    res.status(400).json({ error: e.message });
+  }
+});
+
+// Analyst: review an alert
+app.post('/alerts/:id/review', requireAuth, requireRole('analyst'), async (req, res) => {
+  try {
+    await pools.analyst.query('SELECT bank.review_alert($1, $2)', [req.params.id, req.body.decision]);
+    res.json({ ok: true });
+  } catch (e) {
+    res.status(400).json({ error: e.message });
+  }
+});
+
+app.listen(4000, () => console.log('API running on http://localhost:4000'));
