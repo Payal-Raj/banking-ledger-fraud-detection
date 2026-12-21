@@ -252,3 +252,38 @@ body {
   .app-side { position: static; height: auto; }
   .dash-grid { grid-template-columns: 1fr; }
 }
+
+
+/* ---------- transfer page ---------- */
+.tf-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 24px; align-items: start; }
+.tf-label { font-weight: 600; margin: 16px 0 6px; display: block; }
+.tf-select, .tf-input {
+  width: 100%; border: 1px solid var(--sl-border); border-radius: 12px;
+  padding: 14px; font-size: 1rem; background: #fff;
+}
+.tf-select:focus, .tf-input:focus { outline: 0; border-color: var(--sl-accent); box-shadow: 0 0 0 3px rgba(0, 166, 118, 0.15); }
+.tf-amount { font-size: 2rem; font-weight: 800; }
+.tf-chips { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.tf-chip {
+  background: #fff; border: 1px solid var(--sl-border); border-radius: 999px;
+  padding: 6px 16px; cursor: pointer; font-weight: 500;
+}
+.tf-chip:hover { border-color: var(--sl-accent); }
+.tf-actions { display: flex; gap: 12px; margin-top: 24px; }
+.tf-actions .sl-btn { flex: 1; justify-content: center; }
+.tf-summary { background: var(--sl-navy); color: #fff; border-radius: 20px; padding: 24px; }
+.tf-summary .row-line { display: flex; justify-content: space-between; margin-top: 12px; color: #c9d6e8; }
+.tf-summary .row-line b { color: #fff; }
+.tf-summary .after { color: #3ddba5 !important; }
+.ledger-table { width: 100%; margin-top: 12px; border: 1px solid var(--sl-border); border-radius: 12px; overflow: hidden; border-collapse: separate; border-spacing: 0; }
+.ledger-table th { background: #f4f7fa; font-size: 0.75rem; color: var(--sl-muted); letter-spacing: 0.08em; padding: 10px 14px; }
+.ledger-table td { padding: 12px 14px; border-top: 1px solid var(--sl-border); }
+.ledger-table .num { text-align: right; }
+.ledger-table .credit { color: var(--sl-accent-dark); font-weight: 600; }
+.ledger-table tfoot td { background: #e6f6ef; font-weight: 700; }
+.tf-success { text-align: center; padding: 40px 20px; }
+.tf-success .tick {
+  width: 72px; height: 72px; border-radius: 50%; background: #e6f6ef; color: var(--sl-accent-dark);
+  display: flex; align-items: center; justify-content: center; margin: 0 auto 16px;
+}
+@media (max-width: 900px) { .tf-grid { grid-template-columns: 1fr; } }

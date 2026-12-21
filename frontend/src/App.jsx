@@ -2,6 +2,7 @@ import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Navbar from './Navbar.jsx';
 import Landing from './Landing.jsx';
 import Login from './Login.jsx';
+import Transfer from './Transfer.jsx';
 import Accounts from './Accounts.jsx';
 import CustomerLayout from './CustomerLayout.jsx';
 import Dashboard from './Dashboard.jsx';
@@ -36,7 +37,7 @@ export default function App() {
         <Route path="/accounts" element={<Protected><CustomerLayout /></Protected>}>
           <Route index element={<Dashboard />} />
           <Route path="list" element={<Accounts />} />
-          <Route path="transfer" element={<Accounts />} />
+          <Route path="transfer" element={<Transfer />} />
           <Route path="statement" element={<Soon name="Statement" />} />
         </Route>
         <Route path="/welcome" element={<Protected><Welcome /></Protected>} />
