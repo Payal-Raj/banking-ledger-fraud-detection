@@ -20,7 +20,7 @@ function Welcome() {
 
 export default function App() {
   const { pathname } = useLocation();
-  const showOldNavbar = pathname !== '/';
+  const showOldNavbar = pathname !== '/' && pathname !== '/login';
   return (
     <>
       {showOldNavbar && <Navbar />}
