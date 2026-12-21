@@ -3,6 +3,8 @@ import Navbar from './Navbar.jsx';
 import Landing from './Landing.jsx';
 import Login from './Login.jsx';
 import Accounts from './Accounts.jsx';
+import CustomerLayout from './CustomerLayout.jsx';
+import Dashboard from './Dashboard.jsx';
 
 function Protected({ children }) {
   if (!localStorage.getItem('token')) return <Navigate to="/login" replace />;
@@ -18,16 +20,25 @@ function Welcome() {
   );
 }
 
+function Soon({ name }) {
+  return <h3 className="page-title">{name} (coming next)</h3>;
+}
+
 export default function App() {
   const { pathname } = useLocation();
-  const showOldNavbar = pathname !== '/' && pathname !== '/login';
+  const plain = pathname === '/' || pathname === '/login' || pathname.startsWith('/accounts');
   return (
     <>
-      {showOldNavbar && <Navbar />}
+      {!plain && <Navbar />}
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />
-        <Route path="/accounts" element={<Protected><Accounts /></Protected>} />
+        <Route path="/accounts" element={<Protected><CustomerLayout /></Protected>}>
+          <Route index element={<Dashboard />} />
+          <Route path="list" element={<Accounts />} />
+          <Route path="transfer" element={<Accounts />} />
+          <Route path="statement" element={<Soon name="Statement" />} />
+        </Route>
         <Route path="/welcome" element={<Protected><Welcome /></Protected>} />
       </Routes>
     </>
