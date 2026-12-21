@@ -174,4 +174,24 @@ app.get('/statement/:accountId', requireAuth, requireRole('customer'), async (re
   }
 });
 
+// Teller: search accounts by customer name or account number
+app.get('/lookup', requireAuth, requireRole('teller'), async (req, res) => {
+  try {
+    const q = `%${req.query.q || ''}%`;
+    const result = await pools.teller.query(
+      `SELECT a.account_id, a.account_number, a.account_type, a.balance, a.status,
+              c.full_name
+         FROM bank.accounts a
+         JOIN bank.customers c ON c.customer_id = a.customer_id
+        WHERE c.full_name ILIKE $1 OR a.account_number ILIKE $1
+        ORDER BY c.full_name, a.account_id
+        LIMIT 20`,
+      [q]
+    );
+    res.json(result.rows);
+  } catch (e) {
+    res.status(400).json({ error: e.message });
+  }
+});
+
 app.listen(4000, () => console.log('API running on http://localhost:4000'));

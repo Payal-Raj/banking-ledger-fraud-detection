@@ -304,3 +304,40 @@ body {
 .st-table .cr { color: var(--sl-accent-dark); font-weight: 600; }
 .st-table .dr { font-weight: 600; }
 @media (max-width: 900px) { .st-tiles { grid-template-columns: 1fr 1fr; } }
+
+/* ---------- teller ---------- */
+.tl-nav { background: var(--sl-navy); padding: 0 32px; display: flex; align-items: center; gap: 8px; }
+.tl-nav img { margin-right: 28px; }
+.tl-link {
+  color: #c9d6e8; text-decoration: none; padding: 22px 18px; font-weight: 500;
+  display: flex; align-items: center; gap: 8px; border-bottom: 3px solid transparent;
+}
+.tl-link:hover { color: #fff; }
+.tl-link.active { color: #fff; background: rgba(255, 255, 255, 0.07); border-bottom-color: var(--sl-accent); }
+.tl-user { margin-left: auto; display: flex; align-items: center; gap: 12px; color: #fff; }
+.tl-user small { color: #9fb3cc; display: block; text-align: right; }
+.tl-main { max-width: 1100px; margin: 0 auto; padding: 40px 24px; }
+.tl-search { position: relative; max-width: 640px; margin: 20px auto 32px; }
+.tl-search input {
+  width: 100%; border: 2px solid var(--sl-accent); border-radius: 16px; padding: 16px 20px 16px 50px; font-size: 1.1rem;
+}
+.tl-search input:focus { outline: 0; box-shadow: 0 0 0 4px rgba(0, 166, 118, 0.15); }
+.tl-search svg { position: absolute; left: 18px; top: 18px; color: var(--sl-accent); }
+.tl-grid { display: grid; grid-template-columns: 1fr 1.6fr; gap: 20px; align-items: start; }
+.tl-result {
+  display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 12px;
+  cursor: pointer; border: 1px solid transparent; margin-bottom: 6px;
+}
+.tl-result:hover { background: #f4f7fa; }
+.tl-result.on { background: #e6f6ef; border-color: #b9e6d4; }
+.tl-result .grow { flex: 1; }
+.tl-actions { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+.mode-tabs { display: inline-flex; background: #eef2f6; border-radius: 12px; padding: 4px; }
+.pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
+.pad button {
+  height: 60px; border-radius: 14px; border: 1px solid var(--sl-border); background: #fff;
+  font-size: 1.4rem; font-weight: 600; cursor: pointer;
+}
+.pad button:hover { border-color: var(--sl-accent); }
+.big-amount { font-size: 2.6rem; font-weight: 800; border-bottom: 3px solid var(--sl-accent); padding-bottom: 8px; margin: 10px 0 14px; }
+@media (max-width: 900px) { .tl-grid { grid-template-columns: 1fr; } }
