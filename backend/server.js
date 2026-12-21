@@ -150,4 +150,28 @@ app.post('/alerts/:id/review', requireAuth, requireRole('analyst'), async (req, 
   }
 });
 
+// Customer: statement for one of their own accounts
+app.get('/statement/:accountId', requireAuth, requireRole('customer'), async (req, res) => {
+  try {
+    // Ownership check: the account must belong to the logged-in customer
+    const own = await pools.customer.query(
+      'SELECT 1 FROM bank.accounts WHERE account_id = $1 AND customer_id = $2',
+      [req.params.accountId, req.user.customerId]
+    );
+    if (own.rowCount === 0) {
+      return res.status(403).json({ error: 'This account is not yours' });
+    }
+    const result = await pools.customer.query(
+      `SELECT created_at, txn_type, direction, amount, running_balance
+         FROM bank.v_statement
+        WHERE account_id = $1
+        ORDER BY created_at DESC`,
+      [req.params.accountId]
+    );
+    res.json(result.rows);
+  } catch (e) {
+    res.status(400).json({ error: e.message });
+  }
+});
+
 app.listen(4000, () => console.log('API running on http://localhost:4000'));

@@ -6,6 +6,7 @@ import Transfer from './Transfer.jsx';
 import Accounts from './Accounts.jsx';
 import CustomerLayout from './CustomerLayout.jsx';
 import Dashboard from './Dashboard.jsx';
+import Statement from './Statement.jsx';
 
 function Protected({ children }) {
   if (!localStorage.getItem('token')) return <Navigate to="/login" replace />;
@@ -38,7 +39,7 @@ export default function App() {
           <Route index element={<Dashboard />} />
           <Route path="list" element={<Accounts />} />
           <Route path="transfer" element={<Transfer />} />
-          <Route path="statement" element={<Soon name="Statement" />} />
+          <Route path="statement" element={<Statement />} />
         </Route>
         <Route path="/welcome" element={<Protected><Welcome /></Protected>} />
       </Routes>
