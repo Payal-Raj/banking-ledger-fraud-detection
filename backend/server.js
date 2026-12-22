@@ -17,6 +17,7 @@ const pools = {
   customer: new Pool({ ...base, user: 'cust1',    password: 'cust123' }),
   teller:   new Pool({ ...base, user: 'teller1',  password: 'teller123' }),
   analyst:  new Pool({ ...base, user: 'analyst1', password: 'analyst123' }),
+  admin:    new Pool({ ...base, user: 'admin1',   password: 'admin123' }),
 };
 
 const app = express();
@@ -231,6 +232,92 @@ app.get('/lookup', requireAuth, requireRole('teller'), async (req, res) => {
       [q]
     );
     res.json(result.rows);
+  } catch (e) {
+    res.status(400).json({ error: e.message });
+  }
+});
+
+// ---------------- Admin ----------------
+// Dashboard numbers, chart data and live integrity checks
+app.get('/admin/overview', requireAuth, requireRole('admin'), async (req, res) => {
+  try {
+    const db = pools.admin;
+    const kpi = await db.query(`
+      SELECT
+        (SELECT count(*) FROM bank.customers) AS customers,
+        (SELECT count(*) FROM bank.accounts) AS accounts,
+        (SELECT count(*) FROM bank.transactions WHERE created_at >= date_trunc('day', now())) AS txn_today,
+        (SELECT COALESCE(sum(amount), 0) FROM bank.transactions WHERE created_at >= date_trunc('day', now())) AS volume_today,
+        (SELECT count(*) FROM bank.alerts WHERE status = 'pending') AS pending_alerts,
+        (SELECT count(*) FROM bank.alerts WHERE status = 'pending' AND risk_score >= 70) AS high_alerts,
+        (SELECT count(*) FROM bank.accounts WHERE status <> 'active') AS inactive_accounts`);
+
+    const daily = await db.query(`
+      SELECT to_char(d, 'DD Mon') AS label, COALESCE(c.n, 0) AS n
+        FROM generate_series(current_date - 13, current_date, '1 day') d
+        LEFT JOIN (SELECT created_at::date AS day, count(*) AS n
+                     FROM bank.transactions GROUP BY 1) c ON c.day = d::date
+       ORDER BY d`);
+
+    const checkSql = [
+      ['Every transaction has ledger entries',
+       `SELECT (SELECT count(*) FROM bank.transactions t
+                 WHERE NOT EXISTS (SELECT 1 FROM bank.ledger_entries l WHERE l.txn_id = t.txn_id)) AS bad,
+               (SELECT count(*) FROM bank.transactions) AS total`],
+      ['Debits and credits cancel out in every transaction',
+       `SELECT (SELECT count(*) FROM (
+                  SELECT txn_id FROM bank.ledger_entries GROUP BY txn_id
+                  HAVING SUM(CASE WHEN direction = 'credit' THEN amount ELSE -amount END) <> 0) x) AS bad,
+               (SELECT count(DISTINCT txn_id) FROM bank.ledger_entries) AS total`],
+      ['Account balance matches the last ledger entry',
+       `SELECT (SELECT count(*) FROM bank.accounts a
+                  JOIN LATERAL (SELECT balance_after FROM bank.ledger_entries l
+                                 WHERE l.account_id = a.account_id
+                                 ORDER BY entry_id DESC LIMIT 1) x ON true
+                 WHERE a.balance <> x.balance_after) AS bad,
+               (SELECT count(DISTINCT account_id) FROM bank.ledger_entries) AS total`],
+    ];
+    const checks = [];
+    for (const [name, sql] of checkSql) {
+      const r = await db.query(sql);
+      checks.push({ name, bad: Number(r.rows[0].bad), total: Number(r.rows[0].total) });
+    }
+
+    res.json({ kpi: kpi.rows[0], daily: daily.rows, checks });
+  } catch (e) {
+    console.error('ADMIN OVERVIEW ERROR:', e);
+    res.status(400).json({ error: e.message || 'Query failed' });
+  }
+});
+
+// Fraud rules (admin may only switch them on/off: column-level GRANT)
+app.get('/admin/rules', requireAuth, requireRole('admin'), async (req, res) => {
+  try {
+    const r = await pools.admin.query(
+      'SELECT rule_id, rule_code, description, points, is_active FROM bank.fraud_rules ORDER BY points DESC, rule_id');
+    res.json(r.rows);
+  } catch (e) {
+    res.status(400).json({ error: e.message });
+  }
+});
+
+app.patch('/admin/rules/:id', requireAuth, requireRole('admin'), async (req, res) => {
+  try {
+    await pools.admin.query('UPDATE bank.fraud_rules SET is_active = $1 WHERE rule_id = $2',
+      [!!req.body.is_active, req.params.id]);
+    res.json({ ok: true });
+  } catch (e) {
+    res.status(400).json({ error: e.message });
+  }
+});
+
+// Latest audit log entries
+app.get('/admin/audit', requireAuth, requireRole('admin'), async (req, res) => {
+  try {
+    const r = await pools.admin.query(
+      `SELECT audit_id, table_name, operation, changed_by, changed_at, row_data
+         FROM bank.audit_log ORDER BY audit_id DESC LIMIT 12`);
+    res.json(r.rows);
   } catch (e) {
     res.status(400).json({ error: e.message });
   }

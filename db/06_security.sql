@@ -48,3 +48,7 @@ GRANT SELECT ON bank.accounts, bank.customers TO analyst_role;
 CREATE ROLE teller1  LOGIN PASSWORD 'teller123'  IN ROLE teller_role;
 CREATE ROLE analyst1 LOGIN PASSWORD 'analyst123' IN ROLE analyst_role;
 CREATE ROLE cust1    LOGIN PASSWORD 'cust123'    IN ROLE customer_role;
+
+
+CREATE ROLE admin1 LOGIN PASSWORD 'admin123' IN ROLE admin_role;
+GRANT UPDATE (is_active) ON bank.fraud_rules TO admin_role;

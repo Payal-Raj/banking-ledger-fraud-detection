@@ -2,7 +2,7 @@ CREATE TABLE bank.app_users (
     user_id       SERIAL PRIMARY KEY,
     username      TEXT NOT NULL UNIQUE,
     password_hash TEXT NOT NULL,
-    role          TEXT NOT NULL CHECK (role IN ('customer','teller','analyst')),
+    role          TEXT NOT NULL CHECK (role IN ('customer','teller','analyst','admin'))
     customer_id   INT REFERENCES bank.customers(customer_id),
     CONSTRAINT chk_customer_link
         CHECK ((role = 'customer' AND customer_id IS NOT NULL)
