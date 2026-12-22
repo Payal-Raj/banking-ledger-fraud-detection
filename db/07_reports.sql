@@ -51,4 +51,6 @@ SELECT a.account_id,
  GRANT SELECT ON bank.v_statement, bank.mv_daily_summary, bank.v_flagged_accounts
   TO admin_role;
 GRANT SELECT ON bank.v_flagged_accounts TO analyst_role;
+
 GRANT EXECUTE ON FUNCTION bank.balance_at(INT, TIMESTAMPTZ) TO admin_role, teller_role;
+GRANT SELECT ON bank.v_statement TO customer_role;

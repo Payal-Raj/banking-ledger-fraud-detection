@@ -10,6 +10,9 @@ import Statement from "./Statement.jsx";
 import TellerLayout from "./TellerLayout.jsx";
 import TellerLookup from "./TellerLookup.jsx";
 import TellerCounter from "./TellerCounter.jsx";
+import AnalystLayout from "./AnalystLayout.jsx";
+import Alerts from "./Alerts.jsx";
+import AlertReview from "./AlertReview.jsx";
 
 function Protected({ children }) {
   if (!localStorage.getItem("token")) return <Navigate to="/login" replace />;
@@ -28,18 +31,16 @@ function Welcome() {
   );
 }
 
-function Soon({ name }) {
-  return <h3 className="page-title">{name} (coming next)</h3>;
-}
-
 export default function App() {
   const { pathname } = useLocation();
   const plain =
     pathname === "/" ||
     pathname === "/login" ||
     pathname.startsWith("/accounts") ||
-    pathname.startsWith("/teller");
-    return (
+    pathname.startsWith("/teller") ||
+    pathname.startsWith("/analyst");
+
+  return (
     <>
       {!plain && <Navbar />}
       <Routes>
@@ -70,6 +71,19 @@ export default function App() {
         >
           <Route index element={<TellerLookup />} />
           <Route path="counter" element={<TellerCounter />} />
+        </Route>
+
+        <Route
+          path="/analyst"
+          element={
+            <Protected>
+              <AnalystLayout />
+            </Protected>
+          }
+        >
+          <Route index element={<Alerts />} />
+          <Route path="alerts/:id" element={<AlertReview />} />
+          <Route path="reviewed" element={<Alerts reviewed />} />
         </Route>
 
         <Route

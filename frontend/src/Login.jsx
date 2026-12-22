@@ -32,7 +32,7 @@ export default function Login() {
       localStorage.setItem('token', data.token);
       localStorage.setItem('role', data.role);
       localStorage.setItem('username', data.username);
-      navigate(data.role === 'customer' ? '/accounts' : data.role === 'teller' ? '/teller' : '/welcome');
+      navigate(data.role === 'customer' ? '/accounts' : data.role === 'teller' ? '/teller' : data.role === 'analyst' ? '/analyst' : '/welcome');
     } catch (err) {
       setError(err.message);
     } finally {

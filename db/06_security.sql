@@ -43,7 +43,7 @@ GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA bank TO admin_role;
 -- 9. Customer: read own accounts (the app filters by customer_id)
 GRANT SELECT ON bank.accounts TO customer_role;
 
-GRANT SELECT ON bank.v_statement TO customer_role;
+GRANT SELECT ON bank.accounts, bank.customers TO analyst_role;
 
 CREATE ROLE teller1  LOGIN PASSWORD 'teller123'  IN ROLE teller_role;
 CREATE ROLE analyst1 LOGIN PASSWORD 'analyst123' IN ROLE analyst_role;
